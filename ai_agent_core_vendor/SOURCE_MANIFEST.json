@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_repo": "https://github.com/hejulian2004/ssh_mobile",
-  "source_commit": "c20debe6538491b2bd705b962b62de89ea9787cf",
+  "source_commit": "01ca3de92dc6f48630164f1e2d7baf864b36cbc0",
   "files": [
     {
       "path": "AGENTS.md",
@@ -56,7 +56,7 @@
     {
       "path": "lib/src/execution/agent_execution_contract.dart",
       "source_path": "packages/core/ai_agent_core/lib/src/execution/agent_execution_contract.dart",
-      "sha256": "c9179e5c339d9be9945bfe553b6aca3cf1bef781adb18e73a66dcca837c5a655"
+      "sha256": "9c19ea9e1f2b1efc487a15ff156148cc2a25d94ba4ffcc239674a7f2d89df580"
     },
     {
       "path": "lib/src/llm/llm_api_format.dart",
@@ -101,7 +101,7 @@
     {
       "path": "test/agent_execution_contract_test.dart",
       "source_path": "packages/core/ai_agent_core/test/agent_execution_contract_test.dart",
-      "sha256": "ca3d2165f55dbdd011b44ebbfe32380c1b5f05e6d3bb2ff19b61bf96132dcb30"
+      "sha256": "ef8988a390488e9a64c9378f3eb979947381676fb1a36a173fd0581420100b1c"
     },
     {
       "path": "test/architecture_guard_test.dart",
