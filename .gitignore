@@ -3,7 +3,7 @@
 *.out
 *.test
 dist/
-bin/
+/bin/
 .dart_tool/
 build/
 __pycache__/

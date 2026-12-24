@@ -380,3 +380,33 @@ func TestOrchestratorRetentionDefaultNeverDeleteAndAdminConfig(t *testing.T) {
 		t.Fatalf("expected alice purged after enabling 30d retention: deleted=%d err=%v", deleted, err)
 	}
 }
+
+// TestOrchestratorWSProxyUnavailableAndDockerReapFailClosed ensures non-Docker drivers
+// fail closed on /ws and DockerDriver ReapIdle aborts when activity cannot be queried.
+func TestOrchestratorWSProxyUnavailableAndDockerReapFailClosed(t *testing.T) {
+	orch := NewOrchestrator(newFakeDriver(), "img:1", "net")
+	srv := httptest.NewServer(orch.Handler("tok"))
+	defer srv.Close()
+
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/internal/sandboxes/alice/ws", nil)
+	req.Header.Set("Authorization", "Bearer tok")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("ws request failed: %v", err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 for non-Docker ws proxy, got %d", res.StatusCode)
+	}
+
+	installFakeDocker(t, "exit 1")
+	dockerOrch := NewOrchestrator(&DockerDriver{Provider: "https://api.example.invalid"}, "img:1", "net")
+	dockerOrch.records["alice"] = SandboxInfo{
+		AccountID:    "alice",
+		State:        StateRunning,
+		LastActiveAt: time.Now().UTC().Add(-2 * time.Hour),
+	}
+	if _, err := dockerOrch.ReapIdle(context.Background(), DefaultIdleStopAfter); err == nil {
+		t.Fatal("expected ReapIdle to fail closed when Docker status fails")
+	}
+}
