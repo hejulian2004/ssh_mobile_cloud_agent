@@ -1,0 +1,204 @@
+name: Release
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional explicit SemVer release version (e.g. 0.2.0 or v0.2.0). Leave empty to auto-increment."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: '1.27.5'
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  prepare-release:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      target_sha: ${{ steps.version.outputs.target_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+      - name: Resolve next SemVer version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          TARGET_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          python3 scripts/next_release_version.py \
+            --version-file=VERSION \
+            --build-number="$BUILD_NUMBER" \
+            --override="$INPUT_VERSION" \
+            --github-output="$GITHUB_OUTPUT"
+      - name: Generate Chinese release notes
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          TARGET_SHA: ${{ steps.version.outputs.target_sha }}
+          PR_NUMBER: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
+          PR_TITLE: ${{ github.event_name == 'pull_request' && github.event.pull_request.title || '' }}
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-notes"
+          python3 scripts/generate_release_notes.py \
+            --tag="$RELEASE_TAG" \
+            --version="$RELEASE_VERSION" \
+            --build-number="$RELEASE_BUILD_NUMBER" \
+            --target-sha="$TARGET_SHA" \
+            --pr-number="$PR_NUMBER" \
+            --pr-title="$PR_TITLE" \
+            --pr-base-sha="$PR_BASE_SHA" \
+            --output="$RUNNER_TEMP/release-notes/release-notes.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes/
+          if-no-files-found: error
+          retention-days: 7
+
+  build-binaries:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        goarch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.prepare-release.outputs.target_sha }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go.sum
+      - name: Build static Linux binaries
+        env:
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/release-linux-$GOARCH"
+          pkg="$stage/pkg"
+          mkdir -p "$pkg"
+          for bin in agent-gateway sandbox-orchestrator; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" \
+              go build -trimpath -ldflags='-s -w' -o "$pkg/$bin" "./cmd/$bin"
+          done
+          tar -czf "$stage/ssh_mobile_cloud_agent-${RELEASE_TAG}-linux-${GOARCH}.tar.gz" -C "$pkg" .
+          rm -rf "$pkg"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-linux-${{ matrix.goarch }}
+          path: ${{ runner.temp }}/release-linux-${{ matrix.goarch }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  push-ghcr:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dockerfile: Dockerfile.agent-gateway
+            image: ssh_mobile_cloud_agent_gateway
+          - dockerfile: Dockerfile.sandbox-orchestrator
+            image: ssh_mobile_cloud_agent_orchestrator
+          - dockerfile: agent_sandbox_server/docker/Dockerfile
+            image: ssh_mobile_cloud_agent_sandbox
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.prepare-release.outputs.target_sha }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/hejulian2004/${{ matrix.image }}:${{ needs.prepare-release.outputs.tag }}
+            ghcr.io/hejulian2004/${{ matrix.image }}:latest
+
+  publish-release:
+    needs:
+      - prepare-release
+      - build-binaries
+      - push-ghcr
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.prepare-release.outputs.target_sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - name: Verify checksums and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+          TARGET_SHA: ${{ needs.prepare-release.outputs.target_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          if git rev-parse -q --verify "refs/tags/${RELEASE_TAG}" >/dev/null; then
+            echo "Release tag ${RELEASE_TAG} already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          cd release-assets
+          test -s release-notes.md
+          mv release-notes.md "$RUNNER_TEMP/final-release-notes.md"
+          test -s "ssh_mobile_cloud_agent-${RELEASE_TAG}-linux-amd64.tar.gz"
+          test -s "ssh_mobile_cloud_agent-${RELEASE_TAG}-linux-arm64.tar.gz"
+          LC_ALL=C ls -1 ssh_mobile_cloud_agent-"${RELEASE_TAG}"-* | sort | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$RELEASE_TAG" \
+            ssh_mobile_cloud_agent-"${RELEASE_TAG}"-* \
+            SHA256SUMS.txt \
+            --target "$TARGET_SHA" \
+            --title "ssh_mobile_cloud_agent ${RELEASE_TAG}" \
+            --latest \
+            --notes-file "$RUNNER_TEMP/final-release-notes.md"

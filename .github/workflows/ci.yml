@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: '1.27.5'
+
+jobs:
+  go-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AGENT_CONTROL_TEST_MYSQL_DSN: "agent:agent@tcp(127.0.0.1:3306)/agent_control?parseTime=true&loc=UTC"
+    services:
+      agent-mysql:
+        image: mysql:8.4@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb
+        env:
+          MYSQL_ROOT_PASSWORD: agent-root-ci
+          MYSQL_DATABASE: agent_control
+          MYSQL_USER: agent
+          MYSQL_PASSWORD: agent
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uagent -pagent"
+          --health-interval=10s --health-timeout=5s --health-retries=15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: go.sum
+      - name: Check Go formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./...
+      - name: Test with race detector
+        run: go test -count=1 -race ./...
+      - name: Run 90% Go coverage gate
+        run: bash scripts/check_go_coverage.sh
+      - name: Scan vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
+      - name: Test release version and notes scripts
+        run: python3 scripts/test_release_scripts.py -v
+
+  dart-sandbox-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91
+        with:
+          sdk: stable
+      - name: Format, analyze, and test agent_sandbox_server
+        run: bash scripts/run_dart_sandbox_checks.sh
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build container images (smoke)
+        env:
+          DOCKER_BUILDKIT: '1'
+        run: |
+          docker build -f Dockerfile.agent-gateway -t ssh-mobile-cloud-agent-gateway:test .
+          docker build -f Dockerfile.sandbox-orchestrator -t ssh-mobile-cloud-agent-orchestrator:test .
+          docker build -f agent_sandbox_server/docker/Dockerfile -t ssh-mobile-cloud-agent-sandbox:test .

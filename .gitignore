@@ -1,0 +1,10 @@
+.env
+*.local
+*.out
+*.test
+dist/
+bin/
+.dart_tool/
+build/
+__pycache__/
+*.pyc

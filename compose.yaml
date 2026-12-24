@@ -1,0 +1,44 @@
+# Standalone deployment template for ssh_mobile_cloud_agent.
+# Run sandbox-orchestrator on an isolated compute node with Docker + gVisor (runsc).
+# Inject all secrets and DSNs from your secret manager; never use weak defaults.
+services:
+  agent-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent-gateway
+    restart: unless-stopped
+    environment:
+      AGENT_GATEWAY_ADDR: ":8091"
+      AGENT_TOKEN_SECRET: ${AGENT_TOKEN_SECRET:?set an independent signing key}
+      AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:?set the admin management token}
+      AGENT_MYSQL_DSN: ${AGENT_MYSQL_DSN:?set the dedicated agent_control DSN}
+      ORCHESTRATOR_URL: ${ORCHESTRATOR_URL:?set the private HTTPS compute node URL}
+      ORCHESTRATOR_INTERNAL_TOKEN: ${ORCHESTRATOR_INTERNAL_TOKEN:?set the compute node token}
+    ports:
+      - "127.0.0.1:8091:8091"
+    networks:
+      - agent_control_net
+
+  sandbox-orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox-orchestrator
+    restart: unless-stopped
+    environment:
+      ORCHESTRATOR_ADDR: "0.0.0.0:8092"
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-ghcr.io/hejulian2004/ssh_mobile_cloud_agent_sandbox:latest}
+      SANDBOX_EGRESS_NETWORK: ${SANDBOX_EGRESS_NETWORK:-agent_egress_net}
+      SANDBOX_PROVIDER_BASE_URL: ${SANDBOX_PROVIDER_BASE_URL:?set the HTTPS model API base URL}
+      ORCHESTRATOR_INTERNAL_TOKEN: ${ORCHESTRATOR_INTERNAL_TOKEN:?set the compute node token}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - agent_control_net
+      - agent_egress_net
+
+networks:
+  agent_control_net:
+    driver: bridge
+  agent_egress_net:
+    driver: bridge
+    internal: false

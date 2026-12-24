@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "source_repo": "https://github.com/hejulian2004/ssh_mobile",
+  "source_commit": "c20debe6538491b2bd705b962b62de89ea9787cf",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "source_path": "packages/core/ai_agent_core/AGENTS.md",
+      "sha256": "e3131c81b38af30937951449affec34725685ab14090a6990f2359b75c601268"
+    },
+    {
+      "path": "README.md",
+      "source_path": "packages/core/ai_agent_core/README.md",
+      "sha256": "a27318ce4e5a1ce851f9d830affe79baad4bde98cfc9954be63f72be3244c8f6"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "source_path": "packages/core/ai_agent_core/README.zh-CN.md",
+      "sha256": "bd1523492b64dffc34c0de21c42f22039c66ad46e4abb9795cfeefc98a9c6fd1"
+    },
+    {
+      "path": "analysis_options.yaml",
+      "source_path": "packages/core/ai_agent_core/analysis_options.yaml",
+      "sha256": "6f9a7cbbcb3ebfae24e934c43f5ea29214c14009f198d7f5dcc0cd7f2113b052"
+    },
+    {
+      "path": "lib/ai_agent_core.dart",
+      "source_path": "packages/core/ai_agent_core/lib/ai_agent_core.dart",
+      "sha256": "ce6040a9235848d246164c488e833c452ddb472fae07d17dbc77361df2f43d3c"
+    },
+    {
+      "path": "lib/src/agent/agent_model_profile.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/agent/agent_model_profile.dart",
+      "sha256": "da46ed44d0b6f02e60d16641f51bc20210121f10f48236ec66a5d0143676bd1e"
+    },
+    {
+      "path": "lib/src/cloud/cloud_agent.pb.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/cloud/cloud_agent.pb.dart",
+      "sha256": "b3feaa5d051689de5ef17e9d8df6a4aceafc89a775e076ec5641f3a1e4721f8a"
+    },
+    {
+      "path": "lib/src/cloud/cloud_agent.pbenum.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/cloud/cloud_agent.pbenum.dart",
+      "sha256": "77b0289de39cbbf2f997d4e17757bfc39548d2d4835cc5228ce1bbef89803748"
+    },
+    {
+      "path": "lib/src/cloud/cloud_agent.pbjson.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/cloud/cloud_agent.pbjson.dart",
+      "sha256": "6e4a3aae657c95183dee707c751411ac1e55438d3bd097fcf2bfaabfd2a5ec29"
+    },
+    {
+      "path": "lib/src/cloud/cloud_agent_frame.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/cloud/cloud_agent_frame.dart",
+      "sha256": "d7450f854bd8f00133dfbe187105cfacb8307169786cc9c6264289bcbed46c51"
+    },
+    {
+      "path": "lib/src/execution/agent_execution_contract.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/execution/agent_execution_contract.dart",
+      "sha256": "c9179e5c339d9be9945bfe553b6aca3cf1bef781adb18e73a66dcca837c5a655"
+    },
+    {
+      "path": "lib/src/llm/llm_api_format.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_api_format.dart",
+      "sha256": "9b02ec9d93042fde5d25784196ded87209d55b743b7852496c75f6334543b65e"
+    },
+    {
+      "path": "lib/src/llm/llm_provider_adapter.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_provider_adapter.dart",
+      "sha256": "69b2220c30275cbc4385440632fa971840f49828fe540df3d12e22eacd741c41"
+    },
+    {
+      "path": "lib/src/llm/llm_provider_types.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_provider_types.dart",
+      "sha256": "77a7ff409f0c5941b7df793406f0d51ad70b2be3429df913d15e07e644903b1c"
+    },
+    {
+      "path": "lib/src/llm/llm_request_size_guard.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_request_size_guard.dart",
+      "sha256": "c78fbae3c9f35bef590d33b4d9a5032ae2de81a7d87cdf4e1a8b2c3d5a53cea5"
+    },
+    {
+      "path": "lib/src/llm/llm_runtime_types.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_runtime_types.dart",
+      "sha256": "3651bf3c40f592e5e1d777f8c54f25a5eb5add549fd2014bbb59c81164bbbf43"
+    },
+    {
+      "path": "lib/src/llm/llm_url_utils.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/llm/llm_url_utils.dart",
+      "sha256": "01e19e49101a9b93edfec61f3cf2421fee2c5963c82b1da82b1e7e3ac7ab7612"
+    },
+    {
+      "path": "lib/src/security/tool_secret_policy.dart",
+      "source_path": "packages/core/ai_agent_core/lib/src/security/tool_secret_policy.dart",
+      "sha256": "ce59e7170b78ab4c9184ab2a6a04ccc6d7dcc7d49f3f20073b07b5c32ac6ee63"
+    },
+    {
+      "path": "pubspec.yaml",
+      "source_path": "packages/core/ai_agent_core/pubspec.yaml",
+      "sha256": "a06bef0c08acf016b41cd296e3b6d1e6010b66f37e9ed35a5bf5e130b64e37b9"
+    },
+    {
+      "path": "test/agent_execution_contract_test.dart",
+      "source_path": "packages/core/ai_agent_core/test/agent_execution_contract_test.dart",
+      "sha256": "ca3d2165f55dbdd011b44ebbfe32380c1b5f05e6d3bb2ff19b61bf96132dcb30"
+    },
+    {
+      "path": "test/architecture_guard_test.dart",
+      "source_path": "packages/core/ai_agent_core/test/architecture_guard_test.dart",
+      "sha256": "192917265fb8609a1c970405e805f8521a72991c041d0fcea1dfc3435c6c2bdd"
+    },
+    {
+      "path": "test/cloud_agent_frame_test.dart",
+      "source_path": "packages/core/ai_agent_core/test/cloud_agent_frame_test.dart",
+      "sha256": "d6d6ec964650000e38983ca9249dbe8591e646b6fdd20f5ae845fe9d7ea4eceb"
+    },
+    {
+      "path": "test/llm_and_security_core_test.dart",
+      "source_path": "packages/core/ai_agent_core/test/llm_and_security_core_test.dart",
+      "sha256": "383d617b74a9ca7c1fd6ebde3802a0ee92db63914ef2960f8a9025d7a824fed5"
+    }
+  ]
+}

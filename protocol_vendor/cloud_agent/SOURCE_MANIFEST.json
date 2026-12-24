@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "source_repo": "https://github.com/hejulian2004/ssh_mobile",
+  "source_commit": "c20debe6538491b2bd705b962b62de89ea9787cf",
+  "files": [
+    {
+      "path": "v1/cloud_agent.proto",
+      "source_path": "protocol/proto/cloud_agent/v1/cloud_agent.proto",
+      "sha256": "d15fb2040cf013840dba77cdf24488cdb5d417c26a194b91f765b4c795736734"
+    }
+  ]
+}
